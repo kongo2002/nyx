@@ -82,7 +82,8 @@ set_process_event_listen(int32_t sock, bool enable)
     struct __attribute__ ((aligned(NLMSG_ALIGNTO)))
     {
         struct nlmsghdr nl_hdr;
-        struct __attribute__ ((__packed__))
+        /* cn_msg ends in a flexible array member: GNU extension */
+        __extension__ struct __attribute__ ((__packed__))
         {
             struct cn_msg cn_msg;
             enum proc_cn_mcast_op cn_mcast;
@@ -215,7 +216,8 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
     struct __attribute__ ((aligned(NLMSG_ALIGNTO)))
     {
         struct nlmsghdr nl_hdr;
-        struct __attribute__ ((__packed__))
+        /* cn_msg ends in a flexible array member: GNU extension */
+        __extension__ struct __attribute__ ((__packed__))
         {
             struct cn_msg cn_msg;
             struct proc_event proc_ev;
