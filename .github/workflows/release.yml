@@ -1,0 +1,105 @@
+name: release
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: ci
+
+    strategy:
+      matrix:
+        include:
+        - arch: x86_64
+          runner: ubuntu-24.04
+        - arch: aarch64
+          runner: ubuntu-24.04-arm
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        # git describe needs tag history for the embedded version
+        fetch-depth: 0
+
+    - name: verify tag matches Makefile version
+      run: |
+        version="$(sed -n 's/^VERSION := //p' Makefile)"
+        if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          echo "tag $GITHUB_REF_NAME does not match Makefile version $version"
+          exit 1
+        fi
+        echo "VERSION=$version" >> "$GITHUB_ENV"
+
+    # musl instead of glibc: static glibc still needs shared NSS libraries
+    # at runtime for user/group lookups
+    - name: build static binary
+      run: |
+        docker run --rm -v "$PWD:/src" -w /src alpine:3.25 sh -euc '
+          apk add --no-cache build-base linux-headers git yaml-dev yaml-static
+          git config --global --add safe.directory /src
+          make nyx-static nyx.1.gz
+        '
+
+    - name: smoke test
+      run: ./nyx-static --version
+
+    - name: package
+      run: |
+        name="nyx-$VERSION-linux-${{ matrix.arch }}"
+        mkdir "$name"
+        cp nyx-static "$name/nyx"
+        cp nyx.1.gz LICENSE README.markdown "$name/"
+        tar czf "$name.tar.gz" "$name"
+        sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: nyx-${{ matrix.arch }}
+        path: nyx-*.tar.gz*
+        if-no-files-found: error
+
+  release:
+    needs: build
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/download-artifact@v8
+      with:
+        path: dist
+        merge-multiple: true
+
+    - name: extract release notes
+      run: |
+        version="${GITHUB_REF_NAME#v}"
+        awk -v v="$version" '/^## /{f=($2==v);next} f' \
+          CHANGELOG.markdown > notes.md
+        if [ ! -s notes.md ]; then
+          echo "no CHANGELOG entry for $version"
+          exit 1
+        fi
+
+    - name: create release
+      run: >
+        gh release create "$GITHUB_REF_NAME" dist/*
+        --verify-tag
+        --title "nyx ${GITHUB_REF_NAME#v}"
+        --notes-file notes.md
+      env:
+        GH_TOKEN: ${{ github.token }}
+
+# vim: set et sw=2 sts=2:
