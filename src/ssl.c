@@ -28,11 +28,9 @@ ssl_init(void)
 {
     log_debug("Initializing OpenSSL");
 
-    SSL_load_error_strings();
-    ERR_load_BIO_strings();
-
-    /* according to manpage 'SSL_library_init' always returns 1 ... */
-    SSL_library_init();
+    OPENSSL_init_ssl(
+        OPENSSL_INIT_LOAD_SSL_STRINGS | OPENSSL_INIT_LOAD_CRYPTO_STRINGS,
+        NULL);
 }
 
 static int32_t
