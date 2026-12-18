@@ -69,34 +69,8 @@ seconds).
 ## Get it!
 
 Instead of [building](#building) nyx by yourself you can download ready-to-use
-binaries for 64-bit Linux:
-
-
-#### 1.9.8
-
-- 64-bit static binary (built using musl libc): [nyx-1.9.8.tar.gz](http://uhlenheuer.net/files/nyx/static/nyx-1.9.8.tar.gz)
-  (SHA1: `0eca5cea573a10713bcf6f2e03ce77c4e9333525`)
-
-
-#### 1.8.0
-
-- 64-bit static binary (built using musl libc): [nyx-1.8.0.tar.gz](http://uhlenheuer.net/files/nyx/static/nyx-1.8.0.tar.gz)
-  (SHA1: `6edb94b02e0a86af69660e37223f1cfc3b3e6dd9`)
-
-
-#### 1.7.1
-
-- 64-bit static binary (built using musl libc): [nyx-1.7.1.tar.gz](http://uhlenheuer.net/files/nyx/static/nyx-1.7.1.tar.gz)
-  (SHA1: `ca7ff793253775629089df3d7219e38598f9ac92`)
-
-
-#### 1.6.1
-
-- 64-bit Linux RPM: [nyx-1.6.1-1.x86_64.rpm](http://uhlenheuer.net/files/nyx/rpms/nyx-1.6.1-1.x86_64.rpm)
-  (SHA1: `d3667aaf3ff17053b51e5bf6ea672a0eeb289bdc`)
-
-- 64-bit static binary (built using musl libc): [nyx-1.6.1.tar.gz](http://uhlenheuer.net/files/nyx/static/nyx-1.6.1.tar.gz)
-  (SHA1: `1c23bd10b3f5fe71476d527158f498cc0e294f7b`)
+static binaries (built using musl libc) for 64-bit Linux (x86_64 and aarch64)
+from the [releases][releases] page.
 
 
 ### MacOS
@@ -562,6 +536,7 @@ The project is written by Gregor Uhlenheuer. You can reach me at
 
 [plugins]: https://github.com/kongo2002/nyx/tree/master/plugins/
 [actions]: https://github.com/kongo2002/nyx/actions/
+[releases]: https://github.com/kongo2002/nyx/releases/
 [god]: https://github.com/mojombo/god/
 [mail]: mailto:kongo2002@gmail.com
 [apache]: http://www.apache.org/licenses/LICENSE-2.0

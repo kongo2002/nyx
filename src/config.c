@@ -1086,7 +1086,7 @@ is_yaml_file(const char *filename)
     if (filename == NULL || *filename == '\0')
         return false;
 
-    char *last_dot = strrchr(filename, '.');
+    const char *last_dot = strrchr(filename, '.');
 
     return last_dot &&
         (!strncasecmp(last_dot, ".yml", 4) || !strncasecmp(last_dot, ".yaml", 5));
