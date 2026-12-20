@@ -338,10 +338,9 @@ init_nyx_addr(const char *socket_path, struct sockaddr_un *addr)
     strncpy(addr->sun_path, socket_path, sizeof(addr->sun_path)-1);
 }
 
-static bool
+static void
 handle_request(NYX_EV_TYPE *event, nyx_t *nyx)
 {
-    bool success = false;
     ssize_t received = 0;
 
     epoll_extra_data_t *extra = NYX_EV_GET(event);
@@ -379,7 +378,7 @@ handle_request(NYX_EV_TYPE *event, nyx_t *nyx)
         if (received < 0)
         {
             if (errno == EAGAIN)
-                return true;
+                return;
             else
             {
                 log_perror("nyx: recv");
@@ -391,7 +390,7 @@ handle_request(NYX_EV_TYPE *event, nyx_t *nyx)
     extra->pos += received;
 
     if (extra->pos < extra->length)
-        return true;
+        return;
 
     /* parse input buffer */
     command_t *cmd = NULL;
@@ -418,7 +417,6 @@ handle_request(NYX_EV_TYPE *event, nyx_t *nyx)
     }
 
     strings_free((char **)commands);
-    success = true;
 
 close:
     extra->pos = 0;
@@ -435,8 +433,6 @@ close:
     free(extra);
 
     NYX_EV_GET(event) = NULL;
-
-    return success;
 }
 
 static void
@@ -456,10 +452,9 @@ handle_eventfd(NYX_EV_TYPE *event)
     need_exit = true;
 }
 
-static bool
+static void
 connector_run(nyx_t *nyx)
 {
-    bool restart = false;
     int32_t error = 0, epfd = 0, http_sock = 0;
 
     NYX_EV_TYPE base_ev, fd_ev, http_ev, ev;
@@ -487,7 +482,7 @@ connector_run(nyx_t *nyx)
         log_perror("nyx: socket");
 
         umask(old_mask);
-        return 0;
+        return;
     }
 
     /* ignore SIGPIPE signals (on OSX) */
@@ -509,11 +504,11 @@ connector_run(nyx_t *nyx)
     if (error)
     {
         log_perror("nyx: bind");
-        return 0;
+        return;
     }
 
     if (!unblock_socket(sock))
-        return 0;
+        return;
 
     /* listen on requests */
     error = listen(sock, NYX_CONNECTOR_MAX_CONN);
@@ -574,7 +569,7 @@ connector_run(nyx_t *nyx)
 
     events = xcalloc(NYX_CONNECTOR_MAX_CONN, sizeof(NYX_EV_TYPE));
 
-    while (!need_exit && !restart)
+    while (!need_exit)
     {
         int32_t i = 0, n = 0;
         NYX_EV_TYPE *event = NULL;
@@ -591,11 +586,7 @@ connector_run(nyx_t *nyx)
         if (n < 1)
         {
             if (errno == EINTR)
-            {
-                log_debug("Connector: caught interrupt");
-                restart = true;
                 continue;
-            }
 
             log_perror("nyx: accept");
             continue;
@@ -664,15 +655,9 @@ connector_run(nyx_t *nyx)
             else
             {
                 if (http_sock && extra->remote_socket == http_sock)
-                {
-                    if (!http_handle_request(event, nyx))
-                        restart = true;
-                }
+                    http_handle_request(event, nyx);
                 else
-                {
-                    if (!handle_request(event, nyx))
-                        restart = true;
-                }
+                    handle_request(event, nyx);
             }
         }
     }
@@ -737,18 +722,12 @@ teardown:
     }
 
     log_debug("Connector: terminated");
-
-    return restart;
 }
 
 void *
 connector_start(void *state)
 {
-    while (!need_exit)
-    {
-        if (!connector_run((nyx_t *)state))
-            break;
-    }
+    connector_run((nyx_t *)state);
 
     return NULL;
 }

@@ -22,7 +22,7 @@
 int32_t
 http_init(uint32_t port);
 
-bool
+void
 http_handle_request(NYX_EV_TYPE *event, nyx_t *nyx);
 
 /* vim: set et sw=4 sts=4 tw=80: */

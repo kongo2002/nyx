@@ -166,10 +166,9 @@ handle_command(command_t *cmd, const char **input, epoll_extra_data_t *extra, ny
     return success;
 }
 
-bool
+void
 http_handle_request(NYX_EV_TYPE *event, nyx_t *nyx)
 {
-    bool success = false;
     ssize_t received = 0;
 
     epoll_extra_data_t *extra = NYX_EV_GET(event);
@@ -189,7 +188,7 @@ http_handle_request(NYX_EV_TYPE *event, nyx_t *nyx)
         if (received < 0)
         {
             if (errno == EAGAIN)
-                return true;
+                return;
             else
             {
                 log_perror("nyx: recv");
@@ -217,8 +216,6 @@ http_handle_request(NYX_EV_TYPE *event, nyx_t *nyx)
         strings_free((char **)commands);
     }
 
-    success = true;
-
 close:
     extra->pos = 0;
     extra->length = 0;
@@ -234,8 +231,6 @@ close:
     free(extra);
 
     NYX_EV_GET(event) = NULL;
-
-    return success;
 }
 
 
