@@ -77,22 +77,10 @@ send_payload(void *ptr, size_t size, size_t nmemb, void *userdata)
 static void
 handle_state(const char *name, int state, pid_t pid, void *userdata)
 {
-    static const size_t length = 1024;
     mail_ctx_t *ctx = userdata;
 
     if (!ctx)
         return;
-
-    CURL *curl = curl_easy_init();
-    CURLcode code = CURLE_OK;
-
-    if (!curl)
-        return;
-
-    mail_msg_t *msg = xcalloc1(sizeof(mail_msg_t));
-
-    msg->length = length;
-    msg->msg = xcalloc(length, sizeof(char));
 
     /* build message */
 
@@ -115,8 +103,28 @@ handle_state(const char *name, int state, pid_t pid, void *userdata)
                 "Watch '%s' changed state to %d", name, state);
     }
 
-    msg->length = snprintf(msg->msg,
-            length, MAIL_TEMPLATE, date, ctx->to, ctx->from, message, date, message);
+    int length = snprintf(NULL, 0,
+            MAIL_TEMPLATE, date, ctx->to, ctx->from, message, date, message);
+
+    if (length < 0)
+    {
+        log_warn("mail: failed to build message");
+        return;
+    }
+
+    CURL *curl = curl_easy_init();
+    CURLcode code = CURLE_OK;
+
+    if (!curl)
+        return;
+
+    mail_msg_t *msg = xcalloc1(sizeof(mail_msg_t));
+
+    msg->length = length;
+    msg->msg = xcalloc(length + 1, sizeof(char));
+
+    snprintf(msg->msg, length + 1,
+            MAIL_TEMPLATE, date, ctx->to, ctx->from, message, date, message);
 
     /* configure curl handle */
 
