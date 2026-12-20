@@ -178,20 +178,51 @@ get_exec_directory(watch_t *watch, nyx_t *nyx)
 }
 
 static void
+drop_privileges(watch_t *watch)
+{
+    uid_t uid = geteuid();
+    gid_t gid = getegid();
+
+    if (watch->uid && !get_user(watch->uid, &uid, &gid))
+    {
+        log_error("nyx: unknown user '%s'", watch->uid);
+        exit(EXIT_FAILURE);
+    }
+
+    if (watch->gid && !get_group(watch->gid, &gid))
+    {
+        log_error("nyx: unknown group '%s'", watch->gid);
+        exit(EXIT_FAILURE);
+    }
+
+    /* without root we cannot switch identities, so the service may only
+     * run as nyx itself */
+    if (geteuid() != 0)
+    {
+        if (uid != geteuid() || gid != getegid())
+        {
+            log_error("nyx: insufficient privileges to run as %u:%u", uid, gid);
+            exit(EXIT_FAILURE);
+        }
+        return;
+    }
+
+    int32_t err = watch->uid
+        ? initgroups(watch->uid, gid)
+        : setgroups(1, &gid);
+
+    if (err == -1 || setgid(gid) == -1 || setuid(uid) == -1)
+    {
+        log_perror("nyx: failed to drop privileges to %u:%u", uid, gid);
+        exit(EXIT_FAILURE);
+    }
+}
+
+static void
 spawn_exec(watch_t *watch, const char *dir, bool start, bool proxy_output, pid_t stop_pid)
 {
-    uid_t uid = 0;
-    gid_t gid = 0;
-
     const char **args = start ? watch->start : watch->stop;
     const char *executable = *args;
-
-    /* determine user and group */
-    if (watch->uid)
-        get_user(watch->uid, &uid, &gid);
-
-    if (watch->gid)
-        get_group(watch->gid, &gid);
 
     /* TODO: configurable mask */
     umask(0);
@@ -199,41 +230,25 @@ spawn_exec(watch_t *watch, const char *dir, bool start, bool proxy_output, pid_t
     /* create session */
     setsid();
 
-    /* set user/group */
-    if (gid)
+    if (watch->uid || watch->gid)
+        drop_privileges(watch);
+
+    if (watch->uid)
     {
-        gid_t groups[] = { gid };
+        if (!watch->env)
+            watch->env = hash_new(free);
 
-        setgroups(1, groups);
-
-        if (setgid(gid) == -1)
-            log_perror("nyx: setgid");
-    }
-
-    if (uid && gid)
-        initgroups(watch->uid, gid);
-
-    if (uid)
-    {
-        /* in case the uid was modified we adjust the $USER and $HOME
-         * environment variables appropriately */
-        if (setuid(uid) != -1)
+        if (!hash_get(watch->env, "USER"))
         {
-            if (!watch->env)
-                watch->env = hash_new(free);
+            hash_add(watch->env, "USER", strdup(watch->uid));
+        }
 
-            if (!hash_get(watch->env, "USER"))
-            {
-                hash_add(watch->env, "USER", strdup(watch->uid));
-            }
+        if (!hash_get(watch->env, "HOME"))
+        {
+            struct passwd *pw = getpwuid(getuid());
 
-            if (!hash_get(watch->env, "HOME"))
-            {
-                struct passwd *pw = getpwuid(uid);
-
-                if (pw && pw->pw_dir)
-                    hash_add(watch->env, "HOME", strdup(pw->pw_dir));
-            }
+            if (pw && pw->pw_dir)
+                hash_add(watch->env, "HOME", strdup(pw->pw_dir));
         }
     }
 
