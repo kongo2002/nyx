@@ -675,16 +675,20 @@ state_destroy(state_t *state)
             pthread_join(*state->thread, NULL);
 #endif
 
+        /* the thread still uses the state and its watch, so neither
+         * may be freed before it terminates */
+        if (join == ETIMEDOUT)
+        {
+            log_error("State thread of watch '%s' failed to terminate "
+                      "after waiting %ds - waiting until it does", name, join_timeout);
+
+            join = pthread_join(*state->thread, NULL);
+        }
+
         if (join != 0)
         {
-            if (errno == ETIMEDOUT)
-            {
-                log_error("State thread of watch '%s' failed to terminate "
-                          "after waiting %ds", name, join_timeout);
-            }
-
             log_error("Joining of state thread of watch '%s' failed: %d",
-                    state->watch->name, join);
+                    name, join);
         }
 
         free(state->thread);
