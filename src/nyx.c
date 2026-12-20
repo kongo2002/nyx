@@ -981,7 +981,9 @@ nyx_destroy(nyx_t *nyx)
         close(nyx->event_pipe[1]);
     }
 
-    if (nyx->is_daemon)
+    /* the pidfile may belong to another running instance */
+    if (nyx->is_daemon && nyx->pid_dir && nyx->pid > 0 &&
+            determine_pid("nyx", nyx) == nyx->pid)
         clear_pid("nyx", nyx);
 
     if (nyx->pid_dir)
