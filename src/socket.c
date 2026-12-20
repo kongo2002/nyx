@@ -379,33 +379,7 @@ check_port(const char *host, uint16_t port)
 bool
 check_local_port(uint16_t port)
 {
-    bool success = false;
-    struct sockaddr_in srv;
-
-    int32_t sockfd = socket(AF_INET, SOCK_STREAM, 0);
-
-    if (sockfd == -1)
-    {
-        log_perror("nyx: socket");
-        return false;
-    }
-
-    memset(&srv, 0, sizeof(struct sockaddr_in));
-
-    srv.sin_family = AF_INET;
-    srv.sin_port = htons(port);
-
-    if (!inet_pton(AF_INET, "127.0.0.1", &srv.sin_addr))
-        goto end;
-
-    if (connect(sockfd, (struct sockaddr *) &srv, sizeof(srv)) == 0)
-        success = true;
-    else
-        log_perror("nyx: connect");
-
-end:
-    close(sockfd);
-    return success;
+    return check_port("127.0.0.1", port);
 }
 
 #ifdef OSX
