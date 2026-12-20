@@ -27,6 +27,10 @@
 
 #define CRLF "\r\n"
 
+/* delivery runs on the watch's state thread and blocks it */
+#define MAIL_CONNECT_TIMEOUT_SECS 10L
+#define MAIL_TIMEOUT_SECS 20L
+
 #define MAIL_TEMPLATE \
     "Date: %s" CRLF \
     "To: <%s>" CRLF \
@@ -130,6 +134,10 @@ handle_state(const char *name, int state, pid_t pid, void *userdata)
 
     curl_easy_setopt(curl, CURLOPT_URL, ctx->server);
     curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_TRY);
+
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, MAIL_CONNECT_TIMEOUT_SECS);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, MAIL_TIMEOUT_SECS);
 
     curl_easy_setopt(curl, CURLOPT_USERNAME, ctx->user);
     curl_easy_setopt(curl, CURLOPT_PASSWORD, ctx->password);
