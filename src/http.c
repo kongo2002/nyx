@@ -27,6 +27,7 @@
 #include <inttypes.h>
 #include <netdb.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -242,9 +243,15 @@ int32_t
 http_init(uint32_t port)
 {
     int32_t sock_fd = 0, err = 0;
-    char port_buffer[8] = {0};
+    char port_buffer[sizeof("65535")] = {0};
 
-    sprintf(port_buffer, "%u", port);
+    if (port > UINT16_MAX)
+    {
+        log_error("Invalid HTTP port: %u", port);
+        return 0;
+    }
+
+    snprintf(port_buffer, sizeof(port_buffer), "%u", port);
 
     /* get host address */
     struct addrinfo hints, *res = NULL, *addr = NULL;
