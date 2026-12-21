@@ -465,7 +465,7 @@ static transition_func_t transition_table[STATE_SIZE][STATE_SIZE] =
     /* STOPPED to ... */
     { NULL, to_unmonitored, start,    running, NULL,     stopped, start },
     /* RESTARTING to ... */
-    { NULL, to_unmonitored, NULL,     running, stop,     start,   NULL },
+    { NULL, to_unmonitored, NULL,     running, stop,     stopped, NULL },
 
     /* QUIT to ... */
     { NULL }
@@ -948,6 +948,8 @@ state_loop(state_t *state)
          * meaning 5 start/stop events within 60 seconds
          * TODO: configurable */
         if (current_state == STATE_STOPPED &&
+                /* a requested restart must not extend the downtime */
+                last_state != STATE_RESTARTING &&
                 is_flapping(state, NYX_FLAPPING_COUNT, NYX_FLAPPING_INTERVAL))
         {
             /* increase the delayed time from 5 seconds to 10 minutes at max */
