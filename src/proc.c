@@ -362,7 +362,8 @@ nyx_proc_start(void *state)
 
     setup_proc_signals();
 
-    uint32_t interval = nyx->options.check_interval;
+    /* a zero interval would turn the loop into a busy spin */
+    uint32_t interval = MAX(nyx->options.check_interval, 1);
 
     log_debug("Starting proc watch - check interval %us", interval);
 
