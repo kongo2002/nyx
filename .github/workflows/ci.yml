@@ -13,14 +13,19 @@ permissions:
 jobs:
   build:
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
 
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest]
         debug: [0, 1]
         ssl: [0, 1]
         plugins: [0, 1]
+        exclude:
+        # Makefile forces SSL=0 on macOS
+        - os: macos-latest
+          ssl: 1
 
     env:
       DEBUG: ${{ matrix.debug }}
@@ -31,9 +36,19 @@ jobs:
     - uses: actions/checkout@v7
 
     - name: install dependencies
+      if: runner.os == 'Linux'
       run: |
         sudo apt-get update
         sudo apt-get install -y libyaml-dev libssl-dev libcmocka-dev
+
+    - name: install dependencies
+      if: runner.os == 'macOS'
+      run: |
+        brew install libyaml cmocka
+        # homebrew prefix is not in the default search paths on arm64
+        prefix="$(brew --prefix)"
+        echo "CPATH=$prefix/include" >> "$GITHUB_ENV"
+        echo "LIBRARY_PATH=$prefix/lib" >> "$GITHUB_ENV"
 
     - name: make
       run: make
