@@ -509,10 +509,11 @@ dispatch_event(pid_t pid, process_event_data_t *event_data, nyx_t *nyx)
 
             if (state != NULL)
             {
-                set_state(state, STATE_STOPPED);
-
+                /* STOPPED may trigger an immediate start that writes a new pidfile */
                 state->pid = 0;
                 clear_pid(state->watch->name, nyx);
+
+                set_state(state, STATE_STOPPED);
             }
             break;
         case EVENT_FORK:
