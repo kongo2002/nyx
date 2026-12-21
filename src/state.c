@@ -342,10 +342,33 @@ start_state(state_t *state)
     return pid;
 }
 
+/* the pidfile is cleared whenever an exit is noticed, so a stale
+ * state->pid alone (e.g. reused by another process) does not match */
+static bool
+is_already_running(state_t *state)
+{
+    pid_t pid = state->pid;
+
+    return pid > 0 &&
+        determine_pid(state->watch->name, state->nyx) == pid &&
+        check_process_running(pid);
+}
+
 static bool
 start(state_t *state, state_e from, state_e to)
 {
     DEBUG_LOG_STATE_FUNC;
+
+    /* queued commands may still request a start although a previous
+     * transition already spawned the process */
+    if (is_already_running(state))
+    {
+        log_debug("Watch '%s' is already running (PID %d) - skip start",
+                state->watch->name, state->pid);
+
+        set_state(state, STATE_RUNNING);
+        return true;
+    }
 
     if (start_state(state) > 0)
         set_state(state, STATE_RUNNING);
