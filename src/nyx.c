@@ -39,6 +39,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -401,7 +402,7 @@ initialize_daemon(nyx_t *nyx)
 
     if (err)
     {
-        log_perror("nyx: pthread_create");
+        log_error("nyx: pthread_create: %s", strerror(err));
         log_error("Failed to initialize connector thread");
 
         free(nyx->connector_thread);
@@ -643,7 +644,7 @@ nyx_proc_initialize(nyx_t *nyx)
 
         if (err)
         {
-            log_perror("nyx: pthread_create");
+            log_error("nyx: pthread_create: %s", strerror(err));
             log_error("Failed to initialize proc watch - unable to monitor process' statistics");
 
             free(nyx->proc_thread);
@@ -728,7 +729,7 @@ nyx_watches_init(nyx_t *nyx)
         /* create with default thread attributes */
         rc = pthread_create(state->thread, NULL, state_loop_start, state);
         if (rc != 0)
-            log_critical_perror("Failed to create thread, error: %d", rc);
+            log_critical("Failed to create thread: %s", strerror(rc));
 
         init++;
     }

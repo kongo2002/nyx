@@ -262,7 +262,7 @@ http_init(uint32_t port)
 
     if (err != 0)
     {
-        log_perror("nyx: getaddrinfo");
+        log_error("nyx: getaddrinfo: %s", gai_strerror(err));
         return 0;
     }
 
