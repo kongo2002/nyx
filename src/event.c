@@ -294,9 +294,23 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
                     break;
                 }
 
+                const size_t header_len =
+                    sizeof(struct nlmsghdr) + sizeof(struct cn_msg);
+
+                if ((size_t)rc <= header_len)
+                {
+                    log_warn("Received truncated netlink message (%d bytes)", rc);
+                    continue;
+                }
+
+                /* the kernel's proc_event may be smaller than the one in the
+                 * userspace headers: zero-fill whatever was not received */
+                size_t payload_len = MIN((size_t)rc - header_len, sizeof(struct proc_event));
+
                 /* proc_ev sits at an unaligned offset in the packed wire layout */
                 struct proc_event proc_ev;
-                memcpy(&proc_ev, &nlcn_msg.data.proc_ev, sizeof(proc_ev));
+                memset(&proc_ev, 0, sizeof(proc_ev));
+                memcpy(&proc_ev, &nlcn_msg.data.proc_ev, payload_len);
 
                 int32_t pid = set_event_data(event_data, &proc_ev);
 
