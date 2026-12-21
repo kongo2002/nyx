@@ -27,6 +27,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
+#include <limits.h>
 #include <pwd.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -36,6 +37,9 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+/* fork requests are sent with a single write() which is only atomic up to PIPE_BUF */
+_Static_assert(sizeof(fork_info_t) <= PIPE_BUF, "fork_info_t exceeds PIPE_BUF");
 
 static watch_t *
 find_watch(nyx_t *nyx, int32_t id)
