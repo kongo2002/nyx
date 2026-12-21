@@ -143,7 +143,9 @@ parse_size_unit(const char *input)
     int32_t matched = 0;
     uint64_t size = 0;
 
-    if ((matched = sscanf(input, "%" PRIu64 " %c", &size, &unit)) >= 1)
+    /* sscanf silently negates a leading '-' */
+    if (isdigit((unsigned char)*skip_spaces(input)) &&
+        (matched = sscanf(input, "%" PRIu64 " %c", &size, &unit)) >= 1)
     {
         /* no unit specified -> default to kilobytes */
         if (matched == 1)

@@ -41,6 +41,8 @@ test_parse_size_unit(UNUSED void **state)
     assert_int_equal(0, parse_size_unit("226 x"));
     assert_int_equal(0, parse_size_unit("x 226"));
     assert_int_equal(0, parse_size_unit(""));
+    assert_int_equal(0, parse_size_unit("-5"));
+    assert_int_equal(0, parse_size_unit(" -5 M"));
 }
 
 void
