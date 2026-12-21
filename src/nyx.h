@@ -24,6 +24,7 @@
 #endif
 
 #include <pthread.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <sys/types.h>
@@ -122,6 +123,15 @@ signal_eventfd(uint64_t signum, nyx_t *nyx);
 
 void
 setup_signals(nyx_t *nyx, void (*terminate_handler)(int));
+
+void
+termination_wait_mask(sigset_t *mask);
+
+bool
+termination_signaled(void);
+
+void
+nyx_stop_states(nyx_t *nyx);
 
 void
 nyx_destroy(nyx_t *nyx);

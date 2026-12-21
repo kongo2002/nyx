@@ -243,12 +243,15 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
 
     events = xcalloc(NYX_MAX_EVENTS, sizeof(struct epoll_event));
 
+    sigset_t wait_mask;
+    termination_wait_mask(&wait_mask);
+
     while (!need_exit)
     {
         int32_t i = 0;
         struct epoll_event *event = NULL;
 
-        int32_t n = epoll_wait(epfd, events, NYX_MAX_EVENTS, -1);
+        int32_t n = epoll_pwait(epfd, events, NYX_MAX_EVENTS, -1, &wait_mask);
 
         for (i = 0, event = events; i < n; event++, i++)
         {
@@ -346,8 +349,6 @@ teardown:
 static void
 on_terminate(UNUSED int signum)
 {
-    /* setting this one won't do the trick until the
-     * blocking receive returns */
     need_exit = true;
 }
 

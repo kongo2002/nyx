@@ -190,29 +190,18 @@ wait_interval(uint32_t seconds)
 }
 
 void
-wait_interval_fd(int32_t fd, uint32_t seconds)
+wait_interval_fd(int32_t fd, uint32_t seconds, const sigset_t *sigmask)
 {
+    const struct timespec timeout = { .tv_sec = seconds, .tv_nsec = 0 };
+
+    fd_set set;
+    FD_ZERO(&set);
+
+    /* without an eventfd (OSX) this is a signal-aware sleep */
     if (fd > 0)
-    {
-        struct timeval tv;
-
-        tv.tv_usec = 0;
-        tv.tv_sec = seconds;
-
-        fd_set set;
-        FD_ZERO(&set);
         FD_SET(fd, &set);
 
-        select(fd+1, &set, NULL, NULL, &tv);
-    }
-    else
-    {
-        /* if there is no valid file descriptor
-         * there is no way to properly select
-         * this will happen on OSX as there is
-         * no event fd support */
-        wait_interval(seconds);
-    }
+    pselect(fd > 0 ? fd + 1 : 0, &set, NULL, NULL, &timeout, sigmask);
 }
 
 const char **

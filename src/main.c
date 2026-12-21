@@ -55,6 +55,10 @@ daemon_mode(nyx_t *nyx)
     }
 #endif
 
+    /* as PID 1 our exit kills all remaining processes without a graceful stop */
+    if (nyx->is_init && termination_signaled())
+        nyx_stop_states(nyx);
+
     return NYX_SUCCESS;
 }
 

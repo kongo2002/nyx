@@ -17,6 +17,7 @@
 
 #include "list.h"
 
+#include <signal.h>
 #include <stdint.h>
 
 bool
@@ -56,6 +57,6 @@ void
 wait_interval(uint32_t seconds);
 
 void
-wait_interval_fd(int32_t fd, uint32_t seconds);
+wait_interval_fd(int32_t fd, uint32_t seconds, const sigset_t *sigmask);
 
 /* vim: set et sw=4 sts=4 tw=80: */

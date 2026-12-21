@@ -150,6 +150,48 @@ handle_child_stop(UNUSED int32_t signum)
     errno = last_errno;
 }
 
+static volatile sig_atomic_t termination_signal = 0;
+static void (*loop_terminate_handler)(int32_t) = NULL;
+
+static void
+handle_termination(int32_t signum)
+{
+    termination_signal = signum;
+    loop_terminate_handler(signum);
+}
+
+static void
+termination_signals(sigset_t *set)
+{
+    sigemptyset(set);
+    sigaddset(set, SIGTERM);
+    sigaddset(set, SIGINT);
+}
+
+/* threads inherit the mask, so termination signals only ever reach the
+ * main loop while it waits with termination_wait_mask() */
+static void
+block_termination_signals(void)
+{
+    sigset_t set;
+    termination_signals(&set);
+    pthread_sigmask(SIG_BLOCK, &set, NULL);
+}
+
+void
+termination_wait_mask(sigset_t *mask)
+{
+    pthread_sigmask(SIG_SETMASK, NULL, mask);
+    sigdelset(mask, SIGTERM);
+    sigdelset(mask, SIGINT);
+}
+
+bool
+termination_signaled(void)
+{
+    return termination_signal != 0;
+}
+
 /**
  * @brief Setup the main program signal handlers
  * @param nyx               nyx instance
@@ -160,10 +202,12 @@ setup_signals(UNUSED nyx_t *nyx, void (*terminate_handler)(int32_t))
 {
     log_debug("Setting up signals");
 
+    loop_terminate_handler = terminate_handler;
+
     struct sigaction action =
     {
         .sa_flags = SA_NOCLDSTOP | SA_RESTART,
-        .sa_handler = terminate_handler
+        .sa_handler = handle_termination
     };
 
     sigfillset(&action.sa_mask);
@@ -391,6 +435,8 @@ initialize_daemon(nyx_t *nyx)
 
     /* initialize eventfd with an initial value of '0' */
     init_event_interface(nyx);
+
+    block_termination_signals();
 
     /* start connector */
     nyx->connector_thread = xcalloc1(sizeof(pthread_t));
@@ -798,6 +844,21 @@ state_push_quit(UNUSED uint64_t idx, void *data)
 
     if (state)
         set_state_command(state, STATE_QUIT);
+}
+
+void
+nyx_stop_states(nyx_t *nyx)
+{
+    if (!nyx->states)
+        return;
+
+    list_node_t *node = nyx->states->head;
+
+    while (node)
+    {
+        set_state_command(node->data, STATE_STOPPING);
+        node = node->next;
+    }
 }
 
 void

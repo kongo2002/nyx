@@ -41,6 +41,9 @@ poll_loop(nyx_t *nyx, poll_handler_t handler)
 
     setup_signals(nyx, on_terminate);
 
+    sigset_t wait_mask;
+    termination_wait_mask(&wait_mask);
+
     log_debug("Starting polling manager loop (interval: %u sec)", interval);
 
     while (!need_exit)
@@ -49,7 +52,7 @@ poll_loop(nyx_t *nyx, poll_handler_t handler)
 
         if (!states)
         {
-            wait_interval_fd(nyx->event, interval);
+            wait_interval_fd(nyx->event, interval, &wait_mask);
             continue;
         }
 
@@ -85,7 +88,7 @@ poll_loop(nyx_t *nyx, poll_handler_t handler)
             node = node->next;
         }
 
-        wait_interval_fd(nyx->event, interval);
+        wait_interval_fd(nyx->event, interval, &wait_mask);
     }
 
     log_debug("Exiting polling manager loop");

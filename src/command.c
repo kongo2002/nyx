@@ -266,22 +266,8 @@ handle_terminate(sender_callback_t *cb, UNUSED const char **input, nyx_t *nyx)
 static bool
 handle_quit(sender_callback_t *cb, const char **input, nyx_t *nyx)
 {
-    if (nyx->states)
-    {
-        list_node_t *node = nyx->states->head;
+    nyx_stop_states(nyx);
 
-        /* first we trigger the stop signal on all states */
-        while (node)
-        {
-            state_t *state = node->data;
-
-            set_state_command(state, STATE_STOPPING);
-
-            node = node->next;
-        }
-    }
-
-    /* after that we execute the termination handler */
     return handle_terminate(cb, input, nyx);
 }
 
