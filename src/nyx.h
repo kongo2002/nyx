@@ -127,9 +127,6 @@ setup_signals(nyx_t *nyx, void (*terminate_handler)(int));
 void
 termination_wait_mask(sigset_t *mask);
 
-bool
-termination_signaled(void);
-
 void
 nyx_stop_states(nyx_t *nyx);
 

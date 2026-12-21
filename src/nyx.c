@@ -186,7 +186,7 @@ termination_wait_mask(sigset_t *mask)
     sigdelset(mask, SIGINT);
 }
 
-bool
+static bool
 termination_signaled(void)
 {
     return termination_signal != 0;
@@ -1018,6 +1018,11 @@ nyx_destroy(nyx_t *nyx)
         free(nyx->connector_thread);
         nyx->connector_thread = NULL;
     }
+
+    /* as PID 1 our exit kills all remaining processes without a graceful
+     * stop; only now no reload can replace the states anymore */
+    if (nyx->is_init && termination_signaled())
+        nyx_stop_states(nyx);
 
     shutdown_proc(nyx);
 
