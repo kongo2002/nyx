@@ -294,8 +294,11 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
                     break;
                 }
 
-                int32_t pid = set_event_data(event_data,
-                        (struct proc_event *)(void *)&(nlcn_msg.data.proc_ev));
+                /* proc_ev sits at an unaligned offset in the packed wire layout */
+                struct proc_event proc_ev;
+                memcpy(&proc_ev, &nlcn_msg.data.proc_ev, sizeof(proc_ev));
+
+                int32_t pid = set_event_data(event_data, &proc_ev);
 
                 if (pid > 0)
                     handler(pid, event_data, nyx);
