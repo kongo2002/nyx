@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+#define _GNU_SOURCE
+
 #include "def.h"
 #include "log.h"
 #include "timestack.h"
@@ -120,16 +122,17 @@ timestack_dump(timestack_t *timestack, const char* (*writer)(int32_t))
 
     while (i++ < count)
     {
-        struct tm *ltime = localtime(&elem->time);
+        struct tm ltime = {0};
+        localtime_r(&elem->time, &ltime);
         const char *value = writer(elem->value);
 
         log_info("%04d-%02d-%02dT%02d:%02d:%02d: %s",
-                ltime->tm_year + 1900,
-                ltime->tm_mon + 1,
-                ltime->tm_mday,
-                ltime->tm_hour,
-                ltime->tm_min,
-                ltime->tm_sec,
+                ltime.tm_year + 1900,
+                ltime.tm_mon + 1,
+                ltime.tm_mday,
+                ltime.tm_hour,
+                ltime.tm_min,
+                ltime.tm_sec,
                 value);
 
         elem++;

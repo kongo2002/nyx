@@ -92,9 +92,10 @@ handle_state(const char *name, int state, pid_t pid, void *userdata)
     char message[128] = {0};
 
     time_t now = time(NULL);
-    struct tm *local = localtime(&now);
+    struct tm local = {0};
+    localtime_r(&now, &local);
 
-    strftime(date, LEN(date), "%d %b %Y %H:%M:%S %z", local);
+    strftime(date, LEN(date), "%d %b %Y %H:%M:%S %z", &local);
 
     if (pid)
     {

@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+#define _GNU_SOURCE
+
 #include "command.h"
 #include "def.h"
 #include "log.h"
@@ -223,15 +225,16 @@ handle_history(sender_callback_t *cb, const char **input, nyx_t *nyx)
     while (i-- > 0)
     {
         timestack_elem_t *elem = &state->history->elements[i];
-        struct tm *ltime = localtime(&elem->time);
+        struct tm ltime = {0};
+        localtime_r(&elem->time, &ltime);
 
         cb->sender(cb, "%04d-%02d-%02dT%02d:%02d:%02d: %s",
-            ltime->tm_year + 1900,
-            ltime->tm_mon + 1,
-            ltime->tm_mday,
-            ltime->tm_hour,
-            ltime->tm_min,
-            ltime->tm_sec,
+            ltime.tm_year + 1900,
+            ltime.tm_mon + 1,
+            ltime.tm_mday,
+            ltime.tm_hour,
+            ltime.tm_min,
+            ltime.tm_sec,
             state_to_human_string(elem->value));
     }
 
