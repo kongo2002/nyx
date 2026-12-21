@@ -49,7 +49,7 @@ empty_or_whitespace(const char *str)
 
 #define ONE_M 1024ULL
 #define ONE_G (ONE_M * ONE_M)
-#define ONE_T (ONE_G * ONE_G)
+#define ONE_T (ONE_G * ONE_M)
 
 char
 get_size_unit(uint64_t kbytes, uint64_t *out_bytes)

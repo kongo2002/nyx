@@ -37,7 +37,7 @@ test_parse_size_unit(UNUSED void **state)
 
     assert_true(2097152 == parse_size_unit("2G"));
 
-    assert_true(2097152 == parse_size_unit("2G"));
+    assert_true(1073741824 == parse_size_unit("1T"));
 
     assert_int_equal(0, parse_size_unit("226X"));
     assert_int_equal(0, parse_size_unit("226 x"));
