@@ -332,7 +332,9 @@ static void
 init_event_interface(nyx_t *nyx)
 {
 #ifndef OSX
-    nyx->event = eventfd(0, 0);
+    /* connector and main loop both wait on it: each read takes one
+     * wakeup instead of draining the whole count */
+    nyx->event = eventfd(0, EFD_SEMAPHORE);
 
     if (nyx->event > 0)
         return;
