@@ -79,7 +79,7 @@ static const char *state_to_human_str[] =
     "stopping",
     "stopped",
     "restarting",
-    "quit"
+    "quit",
     ""
 };
 
