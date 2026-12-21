@@ -5,7 +5,7 @@ VERSION := 1.9.8
 # BUILD FLAGS
 
 CC       ?= gcc
-CXXFLAGS := -std=c99 -pedantic -Wall -Wextra
+CXXFLAGS := -std=c11 -pedantic -Wall -Wextra
 
 INCLUDES := -I.
 LIBS     := -lyaml -lpthread -lm
