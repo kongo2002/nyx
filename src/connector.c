@@ -27,6 +27,7 @@
 
 #include <errno.h>
 #include <stdarg.h>
+#include <stdatomic.h>
 #include <string.h>
 
 /* epoll or kqueue */
@@ -45,7 +46,7 @@
 #define NYX_MAX_MSG_LEN 128
 #define NYX_CONNECTOR_MAX_CONN 16
 
-static volatile bool need_exit = false;
+static atomic_bool need_exit = false;
 
 static uint32_t
 send_format(sender_callback_t *cb, const char *format, ...)

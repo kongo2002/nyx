@@ -26,6 +26,7 @@
 #include <linux/cn_proc.h>
 #include <linux/connector.h>
 #include <linux/netlink.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,7 +34,7 @@
 
 #define NYX_MAX_EVENTS 16
 
-static volatile bool need_exit = false;
+static atomic_bool need_exit = false;
 
 /**
  * Open netlink socket connection

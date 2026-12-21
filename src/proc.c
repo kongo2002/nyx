@@ -23,13 +23,14 @@
 
 #include <inttypes.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <unistd.h>
 
 #define PROC_STAT_STACK_SIZE 10
 #define PROC_STAT_STACK_LIMIT 8
 
-static volatile bool need_exit = false;
+static atomic_bool need_exit = false;
 
 static void
 proc_stat_destroy(void *obj)

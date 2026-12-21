@@ -20,9 +20,10 @@
 #include "state.h"
 #include "utils.h"
 
+#include <stdatomic.h>
 #include <unistd.h>
 
-static volatile bool need_exit = false;
+static atomic_bool need_exit = false;
 
 static void
 on_terminate(UNUSED int signum)
