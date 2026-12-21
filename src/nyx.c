@@ -996,10 +996,6 @@ nyx_destroy(nyx_t *nyx)
     if (nyx == NULL)
         return;
 
-    /* close forker pipe end */
-    if (nyx->forker_pipe)
-        close(nyx->forker_pipe);
-
     /* signal termination via eventfd (if existing) */
     bool signal_sent = signal_eventfd(4, nyx);
 
@@ -1027,6 +1023,10 @@ nyx_destroy(nyx_t *nyx)
     shutdown_proc(nyx);
 
     clear_watches(nyx);
+
+    /* state threads send start/stop requests until they are joined */
+    if (nyx->forker_pipe)
+        close(nyx->forker_pipe);
 
     destroy_plugins(nyx);
 
