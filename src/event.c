@@ -79,34 +79,29 @@ netlink_connect(void)
 static bool
 set_process_event_listen(int32_t sock, bool enable)
 {
-    struct __attribute__ ((aligned(NLMSG_ALIGNTO)))
-    {
-        struct nlmsghdr nl_hdr;
-        /* cn_msg ends in a flexible array member: GNU extension */
-        __extension__ struct __attribute__ ((__packed__))
-        {
-            struct cn_msg cn_msg;
-            enum proc_cn_mcast_op cn_mcast;
-        } data;
-    } nlcn_msg;
-
-    memset(&nlcn_msg, 0, sizeof(nlcn_msg));
-    nlcn_msg.nl_hdr.nlmsg_len = sizeof(nlcn_msg);
-    nlcn_msg.nl_hdr.nlmsg_pid = getpid();
-    nlcn_msg.nl_hdr.nlmsg_type = NLMSG_DONE;
-
-    /* connect to process events */
-    nlcn_msg.data.cn_msg.id.idx = CN_IDX_PROC;
-    nlcn_msg.data.cn_msg.id.val = CN_VAL_PROC;
-    nlcn_msg.data.cn_msg.len = sizeof(enum proc_cn_mcast_op);
-
-    /* either start or stop listening to events */
-    nlcn_msg.data.cn_mcast =
+    const enum proc_cn_mcast_op op =
         enable
         ? PROC_CN_MCAST_LISTEN
         : PROC_CN_MCAST_IGNORE;
 
-    int32_t rc = send(sock, &nlcn_msg, sizeof(nlcn_msg), 0);
+    union
+    {
+        struct nlmsghdr nl_hdr;
+        char buffer[NLMSG_SPACE(sizeof(struct cn_msg) + sizeof(op))];
+    } msg;
+
+    memset(&msg, 0, sizeof(msg));
+    msg.nl_hdr.nlmsg_len = NLMSG_LENGTH(sizeof(struct cn_msg) + sizeof(op));
+    msg.nl_hdr.nlmsg_pid = getpid();
+    msg.nl_hdr.nlmsg_type = NLMSG_DONE;
+
+    struct cn_msg *cn_msg = NLMSG_DATA(&msg.nl_hdr);
+    cn_msg->id.idx = CN_IDX_PROC;
+    cn_msg->id.val = CN_VAL_PROC;
+    cn_msg->len = sizeof(op);
+    memcpy(cn_msg->data, &op, sizeof(op));
+
+    int32_t rc = send(sock, &msg, msg.nl_hdr.nlmsg_len, 0);
 
     if (rc == -1)
     {
@@ -213,16 +208,11 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
 
     process_event_data_t *event_data = new_event_data();
 
-    struct __attribute__ ((aligned(NLMSG_ALIGNTO)))
+    union
     {
         struct nlmsghdr nl_hdr;
-        /* cn_msg ends in a flexible array member: GNU extension */
-        __extension__ struct __attribute__ ((__packed__))
-        {
-            struct cn_msg cn_msg;
-            struct proc_event proc_ev;
-        } data;
-    } nlcn_msg;
+        char buffer[NLMSG_SPACE(sizeof(struct cn_msg) + sizeof(struct proc_event))];
+    } msg;
 
     log_debug("Starting event manager loop");
 
@@ -273,7 +263,7 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
             else
             {
                 success = true;
-                int32_t rc = recv(fd, &nlcn_msg, sizeof(nlcn_msg), 0);
+                int32_t rc = recv(fd, &msg, sizeof(msg), 0);
 
                 /* socket shutdown */
                 if (rc == 0)
@@ -294,8 +284,7 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
                     break;
                 }
 
-                const size_t header_len =
-                    sizeof(struct nlmsghdr) + sizeof(struct cn_msg);
+                const size_t header_len = NLMSG_HDRLEN + sizeof(struct cn_msg);
 
                 if ((size_t)rc <= header_len)
                 {
@@ -307,10 +296,10 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
                  * userspace headers: zero-fill whatever was not received */
                 size_t payload_len = MIN((size_t)rc - header_len, sizeof(struct proc_event));
 
-                /* proc_ev sits at an unaligned offset in the packed wire layout */
+                /* the payload is only 4-byte aligned but proc_event needs 8 */
                 struct proc_event proc_ev;
                 memset(&proc_ev, 0, sizeof(proc_ev));
-                memcpy(&proc_ev, &nlcn_msg.data.proc_ev, payload_len);
+                memcpy(&proc_ev, msg.buffer + header_len, payload_len);
 
                 int32_t pid = set_event_data(event_data, &proc_ev);
 
