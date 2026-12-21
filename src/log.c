@@ -28,10 +28,10 @@
 #include <time.h>
 #include <unistd.h>
 
-static volatile bool use_syslog = false;
-static volatile bool quiet = false;
-static volatile bool use_color = false;
-static volatile bool initialized = false;
+static bool use_syslog = false;
+static bool quiet = false;
+static bool use_color = false;
+static bool initialized = false;
 
 void
 log_init(nyx_t *nyx)
