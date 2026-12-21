@@ -246,6 +246,9 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
     sigset_t wait_mask;
     termination_wait_mask(&wait_mask);
 
+    /* from here on only a requested termination ends the loop */
+    success = true;
+
     while (!need_exit)
     {
         int32_t i = 0;
@@ -262,27 +265,19 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
             if (fd == nyx->event)
             {
                 handle_eventfd(event, nyx);
-                success = true;
             }
             else
             {
-                success = true;
                 int32_t rc = recv(fd, &msg, sizeof(msg), 0);
 
                 /* socket shutdown */
                 if (rc == 0)
-                {
-                    success = true;
                     break;
-                }
                 else if (rc == -1)
                 {
                     /* interrupted by a signal */
                     if (errno == EINTR)
-                    {
-                        success = true;
                         continue;
-                    }
 
                     log_perror("nyx: recv");
                     break;
