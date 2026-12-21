@@ -43,6 +43,31 @@ test_parse_size_unit(UNUSED void **state)
     assert_int_equal(0, parse_size_unit(""));
 }
 
+void
+test_parse_time_unit(UNUSED void **state)
+{
+    assert_int_equal(0, parse_time_unit("0"));
+    assert_int_equal(30, parse_time_unit("30"));
+    assert_int_equal(30, parse_time_unit(" 30 "));
+    assert_int_equal(30, parse_time_unit("30s"));
+    assert_int_equal(30, parse_time_unit("30 S"));
+    assert_int_equal(300, parse_time_unit("5m"));
+    assert_int_equal(300, parse_time_unit(" 5 M "));
+    assert_int_equal(7200, parse_time_unit("2h"));
+    assert_int_equal(4294967295u, parse_time_unit("4294967295"));
+
+    assert_int_equal(0, parse_time_unit(""));
+    assert_int_equal(0, parse_time_unit("  "));
+    assert_int_equal(0, parse_time_unit("abc"));
+    assert_int_equal(0, parse_time_unit("-5"));
+    assert_int_equal(0, parse_time_unit("5x"));
+    assert_int_equal(0, parse_time_unit("5ms"));
+    assert_int_equal(0, parse_time_unit("5 m 2"));
+    assert_int_equal(0, parse_time_unit("1193047h"));
+    assert_int_equal(0, parse_time_unit("4294967296"));
+    assert_int_equal(0, parse_time_unit("99999999999999999999"));
+}
+
 static void
 test_parse(const char *input, const char **expected)
 {

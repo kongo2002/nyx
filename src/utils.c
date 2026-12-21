@@ -22,6 +22,7 @@
 #include "utils.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
@@ -75,40 +76,63 @@ get_size_unit(uint64_t kbytes, uint64_t *out_bytes)
     return 'K';
 }
 
+static const char *
+skip_spaces(const char *str)
+{
+    while (isspace((unsigned char)*str))
+        str++;
+    return str;
+}
+
 uint32_t
 parse_time_unit(const char *input)
 {
-    char unit;
-    int32_t matched = 0;
-    uint32_t seconds = 0;
+    const char *ptr = skip_spaces(input);
 
-    if ((matched = sscanf(input, "%u %c", &seconds, &unit)) >= 1)
+    /* strtoul silently negates a leading '-' */
+    if (!isdigit((unsigned char)*ptr))
+        goto invalid;
+
+    char *end = NULL;
+    errno = 0;
+    unsigned long seconds = strtoul(ptr, &end, 10);
+
+    if (errno == ERANGE)
+        goto invalid;
+
+    uint32_t factor = 1;
+    ptr = skip_spaces(end);
+
+    switch (*ptr)
     {
-        /* no unit specified -> default to seconds */
-        if (matched == 1)
-            return seconds;
-
-        switch (unit)
-        {
-            case 's':
-            case 'S':
-                return seconds;
-            case 'm':
-            case 'M':
-                return seconds * 60;
-            case 'h':
-            case 'H':
-                return seconds * 3600;
-            default:
-                log_error("Invalid time unit specified: %c", unit);
-                return 0;
-        }
-    }
-    else
-    {
-        log_error("Invalid time specified: '%s'", input);
+        case '\0':
+            break;
+        case 's':
+        case 'S':
+            ptr++;
+            break;
+        case 'm':
+        case 'M':
+            factor = 60;
+            ptr++;
+            break;
+        case 'h':
+        case 'H':
+            factor = 3600;
+            ptr++;
+            break;
+        default:
+            goto invalid;
     }
 
+    /* reject trailing garbage so e.g. '5ms' is not read as minutes */
+    if (*skip_spaces(ptr) != '\0' || seconds > UINT32_MAX / factor)
+        goto invalid;
+
+    return seconds * factor;
+
+invalid:
+    log_error("Invalid duration specified: '%s'", input);
     return 0;
 }
 

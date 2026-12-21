@@ -19,6 +19,9 @@ void
 test_parse_size_unit(void **state);
 
 void
+test_parse_time_unit(void **state);
+
+void
 test_parse_command_string(UNUSED void **state);
 
 void
