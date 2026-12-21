@@ -28,7 +28,6 @@ static atomic_bool need_exit = false;
 static void
 on_terminate(UNUSED int signum)
 {
-    log_debug("Caught termination signal - exiting polling manager loop");
     need_exit = true;
 }
 
@@ -88,6 +87,8 @@ poll_loop(nyx_t *nyx, poll_handler_t handler)
 
         wait_interval_fd(nyx->event, interval);
     }
+
+    log_debug("Exiting polling manager loop");
 
     return true;
 }

@@ -336,8 +336,6 @@ proc_http_check(proc_stat_t *proc, nyx_t *nyx)
 static void
 handle_sigusr1(UNUSED int signum)
 {
-    log_debug("proc: caught SIGUSR1");
-
     nyx_proc_terminate();
 }
 

@@ -130,7 +130,6 @@ static const struct option long_options[] =
 static void
 handle_sigpipe(UNUSED int32_t signum)
 {
-    log_debug("Received SIGPIPE - ignoring for now");
 }
 
 /**
@@ -141,8 +140,6 @@ static void
 handle_child_stop(UNUSED int32_t signum)
 {
     int32_t last_errno = errno;
-
-    log_debug("Received child stop signal - waiting for termination");
 
     /* wait for all child processes */
     while (waitpid(-1, NULL, WNOHANG) > 0)

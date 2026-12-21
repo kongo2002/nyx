@@ -310,6 +310,8 @@ handle_process_event(int32_t nl_sock, nyx_t *nyx, process_handler_t handler)
         }
     }
 
+    log_debug("Exiting event manager loop");
+
 teardown:
     if (event_data != NULL)
     {
@@ -344,8 +346,6 @@ teardown:
 static void
 on_terminate(UNUSED int signum)
 {
-    log_debug("Caught termination signal - exiting event manager loop");
-
     /* setting this one won't do the trick until the
      * blocking receive returns */
     need_exit = true;
