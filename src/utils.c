@@ -104,9 +104,9 @@ parse_time_unit(const char *input)
                 return 0;
         }
     }
-    else if (matched == -1)
+    else
     {
-        log_perror("nyx: sscanf");
+        log_error("Invalid time specified: '%s'", input);
     }
 
     return 0;
@@ -144,9 +144,9 @@ parse_size_unit(const char *input)
                 return 0;
         }
     }
-    else if (matched == -1)
+    else
     {
-        log_perror("nyx: sscanf");
+        log_error("Invalid size specified: '%s'", input);
     }
 
     return 0;
