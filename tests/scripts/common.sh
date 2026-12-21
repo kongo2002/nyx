@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 
 NYX="../../nyx -q"
 MAX_TERMINATE_ATTEMPTS=15
