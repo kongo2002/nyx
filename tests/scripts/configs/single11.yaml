@@ -1,0 +1,10 @@
+nyx:
+    polling_interval: 2s
+    check_interval: 1m
+    startup_delay: 1h
+
+watches:
+    watch:
+        start: exec
+        stop_timeout: 2m
+        startup_delay: 45

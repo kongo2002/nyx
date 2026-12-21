@@ -63,6 +63,30 @@ IMPL_TEST_CONFIG_PARSE(7, "single07")
 IMPL_TEST_CONFIG_PARSE(8, "single08")
 IMPL_TEST_CONFIG_PARSE(9, "single09")
 IMPL_TEST_CONFIG_PARSE(10, "single10")
+IMPL_TEST_CONFIG_PARSE(11, "single11")
+
+static void
+test_config_parse_durations(UNUSED void **state)
+{
+    char path[] = "./tests/scripts/configs/single11.yaml";
+
+    nyx_t *nyx = xcalloc1(sizeof(nyx_t));
+    nyx->watches = hash_new(_free_watch);
+    nyx->options.config_file = path;
+
+    assert_true(parse_config(nyx, false));
+
+    assert_int_equal(2, nyx->options.polling_interval);
+    assert_int_equal(60, nyx->options.check_interval);
+    assert_int_equal(3600, nyx->options.startup_delay);
+
+    watch_t *watch = hash_get(nyx->watches, "watch");
+    assert_non_null(watch);
+    assert_int_equal(120, watch->stop_timeout);
+    assert_int_equal(45, watch->startup_delay);
+
+    nyx_destroy(nyx);
+}
 
 void
 test_config_parse_files(UNUSED void **state)
@@ -78,7 +102,9 @@ test_config_parse_files(UNUSED void **state)
         cmocka_unit_test(test_config_parse_7),
         cmocka_unit_test(test_config_parse_8),
         cmocka_unit_test(test_config_parse_9),
-        cmocka_unit_test(test_config_parse_10)
+        cmocka_unit_test(test_config_parse_10),
+        cmocka_unit_test(test_config_parse_11),
+        cmocka_unit_test(test_config_parse_durations)
     };
 
     assert_int_equal(0, cmocka_run_group_tests_name("config tests", tests, NULL, NULL));

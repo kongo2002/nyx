@@ -362,9 +362,9 @@ DECLARE_WATCH_STR_LIST_VALUE(start)
 DECLARE_WATCH_STR_LIST_VALUE(stop)
 DECLARE_WATCH_STR_FUNC(max_memory, parse_size_unit)
 DECLARE_WATCH_STR_FUNC(max_cpu, uatoi)
-DECLARE_WATCH_STR_FUNC(stop_timeout, uatoi)
+DECLARE_WATCH_STR_FUNC(stop_timeout, parse_time_unit)
 DECLARE_WATCH_STR_FUNC(port_check, parse_endpoint)
-DECLARE_WATCH_STR_FUNC(startup_delay, uatoi)
+DECLARE_WATCH_STR_FUNC(startup_delay, parse_time_unit)
 
 #undef DECLARE_WATCH_STR_VALUE
 #undef DECLARE_WATCH_STR_LIST_VALUE
@@ -780,11 +780,11 @@ handle_watches(parse_info_t *info, UNUSED yaml_event_t *event, UNUSED void *data
         return info; \
     }
 
-DECLARE_NYX_FUNC_VALUE(uatoi, polling_interval)
-DECLARE_NYX_FUNC_VALUE(uatoi, check_interval)
+DECLARE_NYX_FUNC_VALUE(parse_time_unit, polling_interval)
+DECLARE_NYX_FUNC_VALUE(parse_time_unit, check_interval)
 DECLARE_NYX_FUNC_VALUE(uatoi, history_size)
 DECLARE_NYX_FUNC_VALUE(uatoi, http_port)
-DECLARE_NYX_FUNC_VALUE(uatoi, startup_delay)
+DECLARE_NYX_FUNC_VALUE(parse_time_unit, startup_delay)
 DECLARE_NYX_FUNC_VALUE(strdup, log_file)
 
 #ifdef USE_PLUGINS

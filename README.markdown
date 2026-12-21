@@ -153,7 +153,8 @@ nyx:
     # (optional)
     log_file: /var/log/nyx.log
 
-    # interval between consecutive application checks (in sec)
+    # interval between consecutive application checks
+    # (in sec, or with a unit suffix s/m/h, e.g. 5m)
     # this setting is used only in case the event interface
     # using the kernel userspace connector cannot be used
     # (optional)
@@ -172,7 +173,8 @@ nyx:
 
     # processes might require some startup time until ports
     # or http endpoints are spawned
-    # the additional process checks will respect this delay (in sec)
+    # the additional process checks will respect this delay
+    # (in sec, or with a unit suffix s/m/h, e.g. 1m)
     # (optional)
     startup_delay: 30
 ```
@@ -226,6 +228,8 @@ watches:
         start: /bin/app
         stop: /bin/app -terminate
         stop_timeout: 30
+        # durations accept a unit suffix as well
+        # stop_timeout: 2m
 ```
 
 In any case after `stop_timeout` seconds are elapsed the `SIGKILL` signal will
