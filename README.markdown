@@ -160,6 +160,11 @@ nyx:
     # (optional)
     polling_interval: 5
 
+    # interval between consecutive CPU, memory, port and HTTP checks
+    # (in sec, or with a unit suffix s/m/h, e.g. 1m)
+    # (optional)
+    check_interval: 30
+
     # size of the history of per-application states
     # (which can be observed via the 'history' command)
     # (optional)
@@ -255,9 +260,9 @@ watches:
         max_memory: 2G
 ```
 
-As of now a snapshot is taken every 30 seconds and the restart action is
-executed a soon as at least 8 out of 10 snapshots exceed the configured
-threshold.
+A snapshot is taken every `check_interval` seconds (`30` by default) and the
+restart action is executed as soon as at least 8 out of 10 snapshots reach the
+configured threshold.
 
 
 ##### Observe opened ports
@@ -399,6 +404,9 @@ Right now the following commands are implemented:
 - `reload`: reload the nyx configuration
 - `terminate`: terminate the nyx daemon
 - `quit`: stop the nyx daemon and all watched processes
+
+The commands `status`, `start`, `stop` and `restart` accept `all` instead of a
+watch name to address every configured watch.
 
 
 #### Domain socket interface

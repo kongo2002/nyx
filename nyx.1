@@ -1,55 +1,69 @@
-.TH "nyx" "1" "March 6, 2019" "nyx user manual" ""
+.TH "nyx" "1" "December 21, 2026" "nyx user manual" ""
 .SH NAME
 .PP
 nyx \- the lean, docker\-optimized linux process monitor
 .SH SYNOPSIS
 .PP
-nyx \-c [\f[I]config\-file\f[]] [\f[I]options\f[]]...
+nyx \-c \f[I]config\-file\f[] [\f[I]options\f[]]...
 .PP
-nyx \-\-run [\f[I]command\f[]]
+nyx \-\-run \f[I]executable\f[] [\f[I]options\f[]]...
 .PP
-nyx [\f[I]command\f[]] [\f[I]argument\f[]]...
+nyx [\f[I]options\f[]]... \f[I]command\f[] [\f[I]watch\f[]]
 .SH DESCRIPTION
 .PP
-nyx is a linux process monitor that intents to ease the monitoring of
+nyx is a linux process monitor that intends to ease the monitoring of
 your applications.
 You are able to configure multiple applications to be watched by the nyx
 server.
 The configuration is done via the \f[I]config\-file\f[] argument and is
-expected to be a valid YAML file.
+expected to be a valid YAML file or a directory containing YAML files.
 .PP
-If no \f[I]config\-file\f[] is specified the executable works as a
-command line interface to the (running) nyx server process.
-That way you are able to control your application status\[aq] like
-starting/stopping an instance of your application.
+If neither a \f[I]config\-file\f[] nor \f[I]\-\-run\f[] is specified the
+executable works as a command line interface to the (running) nyx server
+process.
+That way you are able to control your applications, e.g.\& start or stop
+them.
 .SH OPTIONS
 .TP
 .B \-c \f[I]config\-file\f[], \-\-config=\f[I]config\-file\f[]
 Specify the YAML configuration which results in nyx to be run in
 server (daemon) mode.
+If a directory is given, all \f[I].yaml\f[] and \f[I].yml\f[] files in it
+are loaded in no particular order.
 .RS
 .RE
 .TP
-.B \-\-run=\f[I]command\f[]
-Pass a command that should be watched instead of specifying a
-configuration file.
+.B \-\-run=\f[I]executable\f[]
+Pass an executable (including its arguments) that should be watched
+instead of specifying a configuration file.
 This is a simple shortcut to watch an application with the default
 options in an \[aq]adhoc\[aq] fashion.
+Must not be combined with \f[I]\-\-config\f[].
 .RS
 .RE
 .TP
 .B \-\-local
-Start the nyx daemon in a directory-local mode based on the current
+Start the nyx daemon in a directory\-local mode based on the current
 working directory.
 You may connect to such a nyx instance only inside that specific
-directory in contrast to nyx's usual 'system-wide' behavior.
+directory or its subdirectories in contrast to nyx\[aq]s usual
+\[aq]system\-wide\[aq] behavior.
 All configured directories of executables and arguments are evaluated
 based on that specific directory as well.
+In combination with a \f[I]command\f[] only a local nyx instance is
+contacted.
+.RS
+.RE
+.TP
+.B \-\-socket=\f[I]file\f[]
+Location of the UNIX domain socket (default: \f[I]/tmp/nyx.sock\f[]).
+Has to be passed to both the daemon and the command line interface.
+A local nyx instance takes precedence over this option.
 .RS
 .RE
 .TP
 .B \-p, \-\-passive
-Start nyx in passive-mode meaning processes won't be automatically
+Start nyx in passive\-mode meaning processes won\[aq]t be automatically
 started on startup.
 .RS
 .RE
@@ -88,7 +102,9 @@ Display a short help.
 .SH COMMANDS
 .PP
 The following commands are available to control your configured
-applications using the nyx command line interface:
+applications using the nyx command line interface.
+The commands \f[I]status\f[], \f[I]start\f[], \f[I]stop\f[] and
+\f[I]restart\f[] accept \f[I]all\f[] to address every configured watch:
 .TP
 .B ping
 Ping the running nyx server.
@@ -137,6 +153,7 @@ Get all currently configured watches.
 .TP
 .B reload
 Reload the nyx configuration.
+Not available for a daemon started with \f[I]\-\-run\f[].
 .RS
 .RE
 .TP
@@ -162,11 +179,14 @@ watches:
 \ \ \ \ uid:\ mongod
 \ \ \ \ gid:\ mongod
 \ \ \ \ dir:\ /var/lib/mongod
+nyx:
+\ \ polling_interval:\ 10
 \f[]
 .fi
 .PP
-You may specify the \f[I]start\f[] config value in form of a list as
-well (which is especially useful with arguments containing whitespace):
+You may specify the \f[I]start\f[] and \f[I]stop\f[] config values in form
+of a list as well (which is especially useful with arguments containing
+whitespace):
 .IP
 .nf
 \f[C]
@@ -181,6 +201,134 @@ watches:
 .fi
 .PP
 All config values apart from the \f[I]start\f[] value are optional.
+.PP
+Durations are given in seconds or with one of the unit suffixes
+\f[I]s\f[], \f[I]m\f[] or \f[I]h\f[] (e.g.\& \f[I]5m\f[]).
+.SS Watch settings
+.PP
+The following values are available for every entry in \f[I]watches\f[].
+The name \f[I]all\f[] is reserved.
+.TP
+.B start
+Executable to run, including its arguments.
+.RS
+.RE
+.TP
+.B stop
+Custom command to stop the process instead of sending \f[I]SIGTERM\f[].
+The process ID is passed in the environment variable \f[I]NYX_PID\f[].
+.RS
+.RE
+.TP
+.B stop_timeout
+Duration to wait for the process to stop before \f[I]SIGKILL\f[] is sent
+(default: 5).
+.RS
+.RE
+.TP
+.B uid
+User to run the process as.
+.RS
+.RE
+.TP
+.B gid
+Group to run the process as.
+.RS
+.RE
+.TP
+.B dir
+Working directory of the process.
+.RS
+.RE
+.TP
+.B env
+Map of additional environment variables.
+.RS
+.RE
+.TP
+.B log_file
+File the standard output is written to (default: \f[I]/dev/null\f[]).
+.RS
+.RE
+.TP
+.B error_file
+File the standard error is written to (default: \f[I]/dev/null\f[]).
+.RS
+.RE
+.TP
+.B max_cpu
+Restart the process if its CPU usage reaches this percentage in at least 8
+of the last 10 checks.
+.RS
+.RE
+.TP
+.B max_memory
+Restart the process if its memory usage reaches this size in at least 8 of
+the last 10 checks.
+Sizes are given in kilobytes or with one of the unit suffixes \f[I]K\f[],
+\f[I]M\f[] or \f[I]G\f[].
+.RS
+.RE
+.TP
+.B port_check
+Restart the process if the given \f[I]port\f[] (on localhost) or
+\f[I]host:port\f[] is not open.
+.RS
+.RE
+.TP
+.B http_check
+Restart the process if the HTTP endpoint on localhost does not respond with
+\f[I]200 OK\f[].
+Either a URL path or a map of \f[I]url\f[], \f[I]port\f[] (default: 80) and
+\f[I]method\f[] (default: GET).
+.RS
+.RE
+.TP
+.B startup_delay
+Duration after a state change in which failing port and HTTP checks are
+ignored (default: the global \f[I]startup_delay\f[]).
+.RS
+.RE
+.SS Global settings
+.PP
+The following values are available in the top\-level \f[I]nyx\f[] section:
+.TP
+.B log_file
+Log file of the nyx daemon (default: \f[I]/var/log/nyx.log\f[]).
+.RS
+.RE
+.TP
+.B polling_interval
+Duration between checks for running processes (default: 5).
+Used only if the process event connector of the kernel is not available.
+.RS
+.RE
+.TP
+.B check_interval
+Duration between CPU, memory, port and HTTP checks (default: 30).
+.RS
+.RE
+.TP
+.B startup_delay
+Default \f[I]startup_delay\f[] of all watches (default: 30).
+.RS
+.RE
+.TP
+.B history_size
+Number of states to keep per watch (default and minimum: 20).
+.RS
+.RE
+.TP
+.B http_port
+Port to serve the command interface via HTTP on (default: disabled).
+.RS
+.RE
+.TP
+.B plugin_dir
+Directory to load plugins from.
+Available only if nyx is built with plugin support.
+.RS
+.RE
 .SS Adhoc usage
 .PP
 Using the \f[I]\-\-run\f[] argument you may specify an executable in an
@@ -196,8 +344,7 @@ Using this operation all configuration values are set to the appropriate
 default values.
 .SH EXIT STATUS
 .PP
-On successful invocation the exit status is 0.
-In case of an error the status codes are the following:
+The following exit status codes are used:
 .TP
 .B 0
 success
@@ -205,19 +352,17 @@ success
 .RE
 .TP
 .B 1
-general failure (i.e.
-out of memory)
+general failure (e.g.\& unknown option)
 .RS
 .RE
 .TP
 .B 2
-invalid usage (i.e.
-too few arguments)
+invalid usage (e.g.\& no arguments at all)
 .RS
 .RE
 .TP
 .B 3
-invalid configuration
+invalid configuration or no valid watch configured
 .RS
 .RE
 .TP
@@ -227,13 +372,12 @@ no command given
 .RE
 .TP
 .B 5
-command does not exist
+command does not exist or is missing its argument
 .RS
 .RE
 .TP
 .B 6
-command execution failed (i.e.
-unknown watch)
+command execution failed (e.g.\& unknown watch)
 .RS
 .RE
 .TP
@@ -243,7 +387,7 @@ another nyx instance is already running
 .RE
 .TP
 .B 8
-no valid watch configured
+no watch could be initialized
 .RS
 .RE
 .TP
@@ -261,9 +405,30 @@ failed to daemonize the nyx process
 no running daemon found to communicate with
 .RS
 .RE
+.SH FILES
+.TP
+.B /tmp/nyx.sock
+Default UNIX domain socket.
+.RS
+.RE
+.TP
+.B /var/log/nyx.log
+Default log file of the nyx daemon.
+.RS
+.RE
+.TP
+.B /var/run/nyx, \[ti]/.nyx/pid, /tmp/nyx/pid
+PID file directories, the first usable one is taken.
+.RS
+.RE
+.TP
+.B .nyx/
+Socket and PID files in local mode, relative to the working directory.
+.RS
+.RE
 .SH SEE ALSO
 .PP
-\f[C]syslog\f[] (3).
+\f[C]execve\f[] (2), \f[C]syslog\f[] (3).
 .PP
 The nyx source code can be found on github at
 <https://github.com/kongo2002/nyx/>.
