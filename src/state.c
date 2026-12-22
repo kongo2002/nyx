@@ -257,7 +257,7 @@ stop(state_t *state, state_e from, state_e to)
             /* process does not exist
              * -> already terminated */
             if (errno == ESRCH)
-                return true;
+                goto end;
 
             log_perror("nyx: kill");
             return false;
@@ -331,6 +331,7 @@ start_state(state_t *state)
         if (!check_process_running(pid))
         {
             log_debug("Watch '%s' failed to start", state->watch->name);
+            clear_pid(state->watch->name, state->nyx);
             return 0;
         }
 
