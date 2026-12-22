@@ -31,6 +31,8 @@
 #include <unistd.h>
 
 #define NYX_STATE_JOIN_TIMEOUT 30
+#define NYX_START_TIMEOUT_MS   5000
+#define NYX_START_POLL_MS      100
 #define NYX_MAX_FLAPPING_DELAY 600
 #define NYX_FLAPPING_INTERVAL  60
 #define NYX_FLAPPING_COUNT     5
@@ -325,11 +327,11 @@ start_state(state_t *state)
 
     /* a busy forker may take longer: giving up too early would start a
      * second instance */
-    uint32_t attempts = state->nyx->options.def_start_timeout * 10;
-
-    while (pid < 1 && attempts-- > 0)
+    for (uint32_t waited = 0;
+         pid < 1 && waited < NYX_START_TIMEOUT_MS;
+         waited += NYX_START_POLL_MS)
     {
-        usleep(100000);
+        usleep(NYX_START_POLL_MS * 1000);
         pid = determine_pid(state->watch->name, state->nyx);
     }
 
