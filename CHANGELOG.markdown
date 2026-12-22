@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## 2.0.0
+
+2026-12-22
+
+* improvement: more strict configuration validation
+* improvement: add timeouts for HTTP requests where missing
+* improvement: more robust `quit`/`terminate` behavior
+* improvement: fix rare cases of duplicate `start` triggers
+* internal: tighten pidfile handling of stopped/old services
+* internal: add extensive chaos tests
+* internal: keep connector running on failed requests
+* internal: automated releases via Github workflows
+
+
 ## 1.9.8
 
 2021-07-14

@@ -1,6 +1,6 @@
 # VERSION
 
-VERSION := 1.9.8
+VERSION := 2.0.0
 
 # BUILD FLAGS
 
