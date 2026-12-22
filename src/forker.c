@@ -506,20 +506,15 @@ forker(nyx_t *nyx, int32_t pipe_fd)
 {
     fork_info_t info = {0, 0, 0};
 
-    /* register SIGCHLD handler */
-    if (nyx->is_init)
+    /* stop commands are direct children in every mode */
+    struct sigaction action =
     {
-        log_debug("Running in init-mode - listening for child termination");
+        .sa_flags = SA_NOCLDSTOP | SA_RESTART,
+        .sa_handler = handle_child_stop
+    };
 
-        struct sigaction action =
-        {
-            .sa_flags = SA_NOCLDSTOP | SA_RESTART,
-            .sa_handler = handle_child_stop
-        };
-
-        sigfillset(&action.sa_mask);
-        sigaction(SIGCHLD, &action, NULL);
-    }
+    sigfillset(&action.sa_mask);
+    sigaction(SIGCHLD, &action, NULL);
 
     while (read(pipe_fd, &info, sizeof(fork_info_t)) != 0)
     {
