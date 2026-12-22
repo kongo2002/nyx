@@ -89,7 +89,7 @@ INSTALLDIR := $(DESTDIR)$(PREFIX)
 MANPREFIX  := $(DESTDIR)$(MANPREFIX)
 DOCDIR     := $(DESTDIR)$(DOCDIR)
 
-.PHONY: all options clean dist rebuild check install uninstall
+.PHONY: all options clean dist rebuild check chaos install uninstall
 
 all: options nyx nyx.1.gz
 
@@ -120,6 +120,9 @@ check: test
 run-tests: nyx
 	@./tests/scripts/run-tests.sh
 	@./tests/scripts/run-configs.sh
+
+chaos: nyx
+	@./tests/chaos/chaos.py $(CHAOS_ARGS)
 
 test: $(TOBJECTS) $(TDEPS)
 	$(CC) $(TOBJECTS) $(TDEPS) -o test $(LIBS) $(TLIBS)

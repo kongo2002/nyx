@@ -472,6 +472,14 @@ In order to run the test suite afterwards you may run:
 $ make check
 ```
 
+The chaos tests (Linux, python3) race starts, stops, crashes, reloads and
+shutdowns against real nyx instances:
+
+```bash
+$ make chaos
+$ make chaos CHAOS_ARGS="--mode poll --only random --seed 42"
+```
+
 
 ### Debug
 
