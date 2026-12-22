@@ -493,6 +493,16 @@ find_state_by_pid(list_t *states, pid_t pid)
     return NULL;
 }
 
+/* the pidfile may already belong to the successor of the exited process */
+static void
+clear_exited_pid(state_t *state, pid_t pid)
+{
+    state->pid = 0;
+
+    if (determine_pid(state->watch->name, state->nyx) == pid)
+        clear_pid(state->watch->name, state->nyx);
+}
+
 bool
 dispatch_event(pid_t pid, process_event_data_t *event_data, nyx_t *nyx)
 {
@@ -511,8 +521,7 @@ dispatch_event(pid_t pid, process_event_data_t *event_data, nyx_t *nyx)
             if (state != NULL)
             {
                 /* STOPPED may trigger an immediate start that writes a new pidfile */
-                state->pid = 0;
-                clear_pid(state->watch->name, nyx);
+                clear_exited_pid(state, pid);
 
                 set_state(state, STATE_STOPPED);
             }
@@ -541,8 +550,7 @@ dispatch_poll_result(pid_t pid, bool is_running, nyx_t *nyx)
         if (!is_running)
         {
             /* TODO: secure this one by semaphore as well? */
-            state->pid = 0;
-            clear_pid(state->watch->name, nyx);
+            clear_exited_pid(state, pid);
 
             if (nyx->proc)
                 nyx_proc_remove(nyx->proc, pid);
