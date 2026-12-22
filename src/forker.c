@@ -348,7 +348,7 @@ spawn_exec(watch_t *watch, const char *dir, bool start, bool proxy_output, pid_t
     log_critical_perror("nyx: execvp %s", executable);
 }
 
-static pid_t
+static void
 spawn_stop(nyx_t *nyx, watch_t *watch, pid_t stop_pid)
 {
     pid_t pid = fork();
@@ -361,10 +361,6 @@ spawn_stop(nyx_t *nyx, watch_t *watch, pid_t stop_pid)
         const char *dir = get_exec_directory(watch, nyx);
         spawn_exec(watch, dir, false, false, stop_pid);
     }
-
-    /* the return value will be written into the process' pid file
-     * that's why the actual 'stop-process-pid' is not of interest here */
-    return 0;
 }
 
 static void
@@ -547,11 +543,10 @@ forker(nyx_t *nyx, int32_t pipe_fd)
             continue;
         }
 
-        pid_t pid = (info.start)
-            ? spawn_start(nyx, watch)
-            : spawn_stop(nyx, watch, info.pid);
-
-        write_pid(pid, watch->name, nyx);
+        if (info.start)
+            write_pid(spawn_start(nyx, watch), watch->name, nyx);
+        else
+            spawn_stop(nyx, watch, info.pid);
     }
 
     close(pipe_fd);
