@@ -323,6 +323,16 @@ start_state(state_t *state)
 
     pid_t pid = determine_pid(state->watch->name, state->nyx);
 
+    /* a busy forker may take longer: giving up too early would start a
+     * second instance */
+    uint32_t attempts = state->nyx->options.def_start_timeout * 10;
+
+    while (pid < 1 && attempts-- > 0)
+    {
+        usleep(100000);
+        pid = determine_pid(state->watch->name, state->nyx);
+    }
+
     if (!valid_pid(pid, state->nyx))
         pid = 0;
 
